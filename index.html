@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Informes de predicación</title><meta name="theme-color" content="#1F4E79"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="apple-mobile-web-app-title" content="Informes"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="icono.png"><link rel="apple-touch-icon" href="icono.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,600;0,800;1,400&display=swap">
 <style>
@@ -63,6 +63,7 @@ nav .col{padding-inline:4px}nav button,nav a{font-size:13px;padding:0}
 .btn:disabled{opacity:.6}
 .s3{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px;table-layout:fixed}.s3 th,.s3 td{border:1px solid var(--borde);padding:6px 2px;text-align:center}.s3 th{font-size:11px;font-weight:600;color:var(--suave)}.s3 td:first-child,.s3 th:first-child{text-align:left;padding-left:6px;width:22%}
 .tot{font-size:20px;font-weight:700;margin-top:10px}.nom{display:block;width:100%;text-align:left;min-height:48px;padding:10px 0;border-top:1px solid var(--borde);font-size:16px}
+.s88{font-size:12px}.s88 td:first-child,.s88 th:first-child{width:24%}
 .par{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mini{color:var(--rojo);font-size:14px;font-weight:600;min-height:40px;padding:0 6px}
 </style></head>
 <body>
@@ -100,39 +101,52 @@ function vEnv(){var e=S.env,f=e||S.form,x=e?' disabled':'';
  '<label><span>Número de <i>diferentes</i> cursos bíblicos dirigidos</span><input id="c" type="number" inputmode="numeric" min="0" value="'+esc(f.c)+'"'+x+'></label>'+
  '<label><span>Horas (para precursores auxiliares, regulares y especiales, o misioneros en el campo)</span><input id="h" type="number" inputmode="numeric" min="0" value="'+esc(f.h)+'"'+x+'></label></div>'+
  '<div class="com"><label for="com">Comentarios:</label><textarea id="com" rows="2" maxlength="300"'+x+'>'+esc(f.com)+'</textarea></div><small>Basado en el formulario S-4-S 11/23</small></form>'+
- '<p class="aviso no" id="err" role="alert" hidden></p>'+(e?'<button class="btn" id="otro">Enviar el de otra persona</button><p class="sub" style="margin-top:12px">¿Hay un error? Avise a su superintendente para corregirlo.</p>':'<button class="btn" form="form" id="enviar">Enviar informe</button>')+(U?'':'<button class="volver" id="aAsis" style="display:block;margin:22px auto 0;font-size:14px">Hermanos que anotan la asistencia</button><button class="volver" id="entrar" style="display:block;margin:6px auto 0;font-size:14px">Superintendentes y secretario: entrar</button>')}
+ '<p class="aviso no" id="err" role="alert" hidden></p>'+(e?'<button class="btn" id="otro">Enviar el de otra persona</button><p class="sub" style="margin-top:12px">¿Hay un error? Avise a su superintendente para corregirlo.</p>':'<button class="btn" form="form" id="enviar">Enviar informe</button>')+(U?'':'<button class="volver" id="entrar" style="display:block;margin:22px auto 0;font-size:14px">Superintendentes y secretario: entrar</button>')}
 // ---------- Asistencia ----------
 var TIPOS=['Entre semana','Fin de semana'],SEM=['1.ª','2.ª','3.ª','4.ª','5.ª'];
-var amem=function(v){try{if(v===undefined)return localStorage.getItem('asist-nombre')||'';if(v)localStorage.setItem('asist-nombre',v);else localStorage.removeItem('asist-nombre')}catch(e){}return''};
-var AN=amem(),A={lista:null,dat:null,mes:null,f:null,conf:false};
-var quien=function(){return U?{clave:K}:{nombre:AN}};
+var ACO=/asistencia/i.test(location.hash),A={dat:null,mes:null,f:null,s88:null,anio:null};
+var quien=function(){return U?{clave:K}:{}};
 var hoyTxt=function(d){d=d||new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)};
 var tipoDe=function(f){var d=new Date(f+'T12:00:00').getDay();return d===0||d===6?TIPOS[1]:TIPOS[0]};
-function nuevoA(){var f=hoyTxt();return{fecha:f,tipo:tipoDe(f),p:'',z:''}}
-function pedirA(){var m=A.mes;llamar('apiAsistencia',[quien(),m.mes,m.anio],function(r){A.dat=r;pintar()},function(t){if(/Elija su nombre/.test(t)&&!U){AN='';amem('')}S.err=t;pintar()})}
+function nuevoA(){var f=hoyTxt();return{fecha:f,tipo:tipoDe(f),t:'',por:(A.f&&A.f.por)||''}}
+function pedirA(){var m=A.mes;llamar('apiAsistencia',[quien(),m.mes,m.anio],function(r){A.dat=r;pintar()})}
 function vAsis(){
- if(!U&&!AN){if(!A.lista){llamar('apiAnotadores',[],function(l){A.lista=l;pintar()});return espera}
-  return'<section class="card"><h2 style="font-size:20px">¿Quién anota?</h2><p class="sub" style="margin:6px 0 8px">Toque su nombre. Este celular lo recordará.</p>'+A.lista.map(function(n){return'<button class="nom" data-an="'+esc(n)+'">'+esc(n)+'</button>'}).join('')+'</section>'+(TABS.length<2?'<button class="volver" id="nocla">‹ Volver</button>':'')}
  if(!A.f)A.f=nuevoA();if(!A.mes){var d=new Date();A.mes={mes:d.getMonth()+1,anio:d.getFullYear()}}
- var f=A.f,r=A.dat,ya=r&&r.lista.filter(function(x){return x.fecha==f.fecha&&x.tipo==f.tipo})[0],tot=(+f.p||0)+(+f.z||0);
- var h='<form class="card" id="fas" novalidate><h2 style="font-size:20px">Anotar asistencia</h2><p class="sub" style="margin-top:4px">'+(U?esc(U.nombre):esc(AN)+' · <button type="button" class="volver" id="cambiaAn" style="min-height:0;margin:0;font-size:14px">no soy yo</button>')+'</p>'+
+ var f=A.f,r=A.dat,ya=r&&r.lista.filter(function(x){return x.fecha==f.fecha&&x.tipo==f.tipo})[0];
+ var h='<form class="card" id="fas" novalidate><h2 style="font-size:20px">Enviar asistencia</h2>'+
  '<div class="campo"><label for="afe">Fecha de la reunión</label><input id="afe" type="date" max="'+hoyTxt()+'" value="'+f.fecha+'"></div>'+
  '<fieldset class="campo"><legend>Reunión</legend><div class="seg">'+TIPOS.map(function(t){return'<button type="button" data-ti="'+t+'" aria-pressed="'+(f.tipo==t)+'">'+t+'</button>'}).join('')+'</div></fieldset>'+
- '<div class="par"><div class="campo"><label for="ap">Presencial</label><input id="ap" type="number" inputmode="numeric" min="0" value="'+esc(f.p)+'"></div><div class="campo"><label for="az">Zoom</label><input id="az" type="number" inputmode="numeric" min="0" value="'+esc(f.z)+'"></div></div>'+
- '<p class="tot">Total: '+tot+'</p><p class="sub">Cuente una sola vez, a mitad de la reunión, incluidos los conectados.</p>'+
- (ya?'<p class="aviso av">Ya está anotada: '+ya.total+' ('+esc(ya.por)+'). Si guarda, se reemplaza.</p>':'')+
- '<p class="aviso no" id="aerr" role="alert" hidden></p><button class="btn" id="aguar">'+(ya?'Reemplazar':'Guardar')+'</button></form>';
+ '<div class="campo"><label for="at">Asistencia total</label><input id="at" type="number" inputmode="numeric" min="0" value="'+esc(f.t)+'"><p class="sub" style="margin-top:6px">Cuente una sola vez, a mitad de la reunión, incluidos los conectados por Zoom.</p></div>'+
+ '<div class="campo"><label for="apor">Reportado por <span class="sub">(opcional)</span></label><input id="apor" type="text" maxlength="60" autocapitalize="words" value="'+esc(f.por)+'"></div>'+
+ (ya?'<p class="aviso av">Esta reunión ya fue enviada ('+esc(ya.nota||ya.total)+'). Si hay un error, avise al secretario.</p>':'')+
+ '<p class="aviso no" id="aerr" role="alert" hidden></p><button class="btn" id="aguar"'+(ya?' disabled':'')+'>Enviar asistencia</button></form>';
  var ms='',m={mes:new Date().getMonth()+1,anio:new Date().getFullYear()};for(var k=0;k<(U?13:3);k++){ms+='<option value="'+m.anio+'-'+m.mes+'"'+(m.mes==A.mes.mes&&m.anio==A.mes.anio?' selected':'')+'>'+et(m)+'</option>';m=ant(m)}
  h+='<section class="card"><h2 style="font-size:18px">Informe de asistencia (S-3)</h2><div class="barra"><select id="ames" aria-label="Mes">'+ms+'</select></div>';
  if(!r){pedirA();return h+'<p class="sub" style="margin-top:12px">Cargando…</p></section>'}
- h+='<table class="s3"><tr><th>Reunión</th>'+SEM.map(function(x){return'<th>'+x+'</th>'}).join('')+'<th>Total</th><th>Prom.</th></tr>'+r.s3.map(function(t){return'<tr><td>'+(t.tipo==TIPOS[0]?'Entre sem.':'Fin de sem.')+'</td>'+SEM.map(function(_,i){return'<td>'+(t.semanas[i]!=null?t.semanas[i]:'')+'</td>'}).join('')+'<td><b>'+(t.total||'')+'</b></td><td><b>'+(t.promedio||'')+'</b></td></tr>'}).join('')+'</table>';
- h+='<ul style="margin-top:10px">'+(r.lista.map(function(x){var p=x.fecha.split('-');return'<li class="fila" style="grid-template-columns:1fr auto auto"><span>'+p[2]+'/'+p[1]+' · '+x.tipo+'<br><span class="sub">'+x.presencial+' presencial · '+x.zoom+' Zoom · '+esc(x.por)+'</span></span><b>'+x.total+'</b>'+((U&&U.todos)||nor(x.por)==nor(AN)?'<button class="mini" data-bf="'+x.fecha+'" data-bt="'+x.tipo+'" aria-label="Borrar">Borrar</button>':'<span></span>')+'</li>'}).join('')||'<li class="sub">Todavía no hay reuniones anotadas este mes.</li>')+'</ul></section>';
+ h+='<table class="s3"><tr><th>Reunión</th>'+SEM.map(function(x){return'<th>'+x+'</th>'}).join('')+'<th>Total</th><th>Prom.</th></tr>'+r.s3.map(function(t){return'<tr><td>'+(t.tipo==TIPOS[0]?'Entre sem.':'Fin de sem.')+'</td>'+SEM.map(function(_,i){return'<td>'+(t.semanas[i]==null?'':typeof t.semanas[i]=='number'?t.semanas[i]:'<span class="sub" style="font-size:10px">'+esc(t.semanas[i])+'</span>')+'</td>'}).join('')+'<td><b>'+(t.total||'')+'</b></td><td><b>'+(t.promedio||'')+'</b></td></tr>'}).join('')+'</table>';
+ h+='<ul style="margin-top:10px">'+(r.lista.map(function(x){var p=x.fecha.split('-');return'<li class="fila" style="grid-template-columns:1fr auto auto"><span>'+p[2]+'/'+p[1]+' · '+x.tipo+'</span><b>'+esc(x.nota||x.total)+'</b><span></span></li>'}).join('')||'<li class="sub">Todavía no hay reuniones enviadas este mes.</li>')+'</ul></section>';
+ if(U&&U.todos)h+=vS88();
  return h}
+var MESC=['Sep','Oct','Nov','Dic','Ene','Feb','Mar','Abr','May','Jun','Jul','Ago'];
+function vS88(){var ac=I.anioServicio;if(!A.anio)A.anio=ac;var d=A.s88,h='<section class="card"><h2 style="font-size:18px">Registro anual (S-88)</h2><div class="barra"><select id="a88" aria-label="Año de servicio">'+[ac,ac-1].map(function(a){return'<option value="'+a+'"'+(a==A.anio?' selected':'')+'>Año de servicio '+(a-1)+'-'+a+'</option>'}).join('')+'</select></div>';
+ if(!d||d.anioServicio!=A.anio){llamar('apiS88',[quien(),A.anio],function(r){A.s88=r;pintar()});return h+'<p class="sub" style="margin-top:12px">Cargando…</p></section>'}
+ var c=function(x){return'<td>'+(x.reuniones||'')+'</td><td>'+(x.total||'')+'</td><td><b>'+(x.promedio||'')+'</b></td>'};
+ h+='<table class="s3 s88"><tr><th rowspan="2">Mes</th><th colspan="3">Entre semana</th><th colspan="3">Fin de semana</th></tr><tr>'+'<th>Reun.</th><th>Total</th><th>Prom.</th>'.repeat(2)+'</tr>'+
+  MESC.map(function(m,i){return'<tr><td>'+m+'</td>'+c(d.tipos[0].meses[i])+c(d.tipos[1].meses[i])+'</tr>'}).join('')+
+  '<tr><td colspan="3"><b>Promedio mensual</b></td><td><b>'+(d.tipos[0].promedioMensual||'')+'</b></td><td colspan="2"></td><td><b>'+(d.tipos[1].promedioMensual||'')+'</b></td></tr></table>'+
+  '<button class="btn" id="pdf88">Descargar S-88 (PDF)</button><p class="sub" style="margin-top:8px">Se llena solo con la asistencia enviada. También está en la hoja "Registro de asistencia a las reuniones", pestaña S-88.</p></section>';
+ return h}
+function pdf88(b){var d=A.s88;b.disabled=true;b.textContent='Preparando…';var fin=function(t){b.disabled=false;b.textContent=t||'Descargar S-88 (PDF)'};
+ var hacer=function(){new Promise(function(ok,mal){llamar('apiPlantillaS88',[quien()],ok,mal)}).then(function(b64){var t=atob(b64),u=new Uint8Array(t.length);for(var i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return PDFLib.PDFDocument.load(u)}).then(function(doc){var f=doc.getForm(),p=function(n,v){try{f.getTextField(n).setText(v?String(v):'')}catch(e){}};
+  p('Service Year_1',(d.anioServicio-1)+'-'+d.anioServicio);p('Service Year_3',(d.anioServicio-1)+'-'+d.anioServicio);
+  [[1,0],[3,1]].forEach(function(z){var t=d.tipos[z[1]];t.meses.forEach(function(x,i){p(z[0]+'-Meeting_'+(i+1),x.reuniones);p(z[0]+'-Attendance_'+(i+1),x.total);p(z[0]+'-Average_'+(i+1),x.promedio)});p(z[0]+'-Average_Total',t.promedioMensual)});
+  return doc.save()}).then(function(bytes){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));a.download='S-88 '+(d.anioServicio-1)+'-'+d.anioServicio+'.pdf';document.body.appendChild(a);a.click();a.remove();fin()},function(){fin('No se pudo crear el PDF. Intente de nuevo.')})};
+ if(window.PDFLib)return hacer();var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';sc.onload=hacer;sc.onerror=function(){fin('No se pudo crear el PDF. Revise su internet.')};document.head.appendChild(sc)}
 function guardarA(){var f=A.f,e=$('aerr'),err=function(t){e.textContent=t;e.hidden=false;e.scrollIntoView({block:'center'})};
- if(!f.fecha)return err('Elija la fecha.');if((f.p&&!/^\d+$/.test(f.p))||(f.z&&!/^\d+$/.test(f.z)))return err('Escriba solo números enteros.');if(!(+f.p)&&!(+f.z))return err('Escriba cuántos asistieron.');
- var b=$('aguar');b.disabled=true;b.textContent='Guardando…';
- llamar('apiGuardarAsistencia',[quien(),{fecha:f.fecha,tipo:f.tipo,presencial:f.p,zoom:f.z}],function(r){A.dat=r;A.mes={mes:r.mes,anio:r.anio};A.f=nuevoA();pintar();var t=document.createElement('p');t.className='aviso ok';t.setAttribute('role','status');t.textContent='Guardado: '+f.tipo.toLowerCase()+' del '+f.fecha.split('-').reverse().join('/')+', total '+((+f.p||0)+(+f.z||0))+'.';$('fas').insertBefore(t,$('fas').firstChild.nextSibling)},
-  function(t){if($('aguar')){$('aguar').disabled=false;$('aguar').textContent='Guardar';err(t)}})}
+ if(!f.fecha)return err('Elija la fecha.');if(!/^\d+$/.test(f.t)||!(+f.t))return err('Escriba la asistencia total, solo con números.');
+ var b=$('aguar');b.disabled=true;b.textContent='Enviando…';
+ llamar('apiGuardarAsistencia',[quien(),{fecha:f.fecha,tipo:f.tipo,total:f.t,por:f.por}],function(r){A.dat=r;A.s88=null;A.mes={mes:r.mes,anio:r.anio};A.f=nuevoA();pintar();var t=document.createElement('p');t.className='aviso ok';t.setAttribute('role','status');t.textContent='Enviada: '+f.tipo.toLowerCase()+' del '+f.fecha.split('-').reverse().join('/')+', total '+f.t+'. Gracias.';$('fas').insertBefore(t,$('fas').firstChild.nextSibling)},
+  function(t){if($('aguar')){$('aguar').disabled=false;$('aguar').textContent='Enviar asistencia';err(t)}})}
 function vCla(){return'<button class="volver" id="nocla">‹ Volver</button><form class="card" id="fcla"><h2 style="font-size:20px">Entrar con clave</h2><p class="sub" style="margin:6px 0 14px">Escriba la clave que le dio el secretario. Este celular la recordará.</p><label for="cla" style="font-weight:600">Clave</label><input id="cla" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" style="margin-top:6px"><p class="err" role="alert">'+esc(S.cErr)+'</p><button class="btn" id="bcla">Entrar</button></form>'}
 function limpiar(){S.conf=false;$('err').hidden=true;$('enviar').textContent='Enviar informe'}
 function avisa(t,c){$('err').className='aviso '+(c||'no');$('err').textContent=t;$('err').hidden=false;$('err').scrollIntoView({block:'center'})}
@@ -180,8 +194,8 @@ function vHis(){var h=S.his,v='<button class="volver" id="volver">‹ Volver</bu
   return'<div class="fila"><span>'+m+'</span>'+d+(nt?'<span class="sub nota">'+nt+'</span>':'')+'</div>'}).join('')+'</section>'}
 // ---------- General ----------
 var TABS=[];
-function pintar(a){TABS=U?(U.todos?[['res','Resumen']]:[]).concat([['inf','Informes'],['avi','Avisos'],['asi','Asistencia'],['env','Enviar']]):AN?[['env','Enviar'],['asi','Asistencia']]:[['env','Enviar']];$('pr').hidden=!I.prueba;$('salir').hidden=!U;
- $('quien').textContent=U?U.nombre+' · '+(U.todos?'Todos los grupos':'Grupo '+U.grupo):'Enviar mi informe';
+function pintar(a){TABS=U?(U.todos?[['res','Resumen']]:[]).concat([['inf','Informes'],['avi','Avisos'],['asi','Asistencia'],['env','Enviar']]):[['env','Enviar']];if(ACO&&!U){TABS=[];S.tab='asi'}$('pr').hidden=!I.prueba;$('salir').hidden=!U;
+ $('quien').textContent=U?U.nombre+' · '+(U.todos?'Todos los grupos':'Grupo '+U.grupo):ACO?'Enviar asistencia · Acomodadores':'Enviar mi informe';
  $('nav').parentNode.hidden=TABS.length<2;$('nav').innerHTML=TABS.map(function(t){return'<button data-t="'+t[0]+'"'+(S.tab==t[0]?' aria-current="page"':'')+'>'+t[1]+'</button>'}).join('');
  $('vista').innerHTML=K&&!S.listo&&!S.err?espera:S.clave?vCla():S.err?'<p class="aviso no" role="alert">'+esc(S.err)+'</p><button class="btn" id="reint">Intentar de nuevo</button>':S.per?vHis():{env:vEnv,res:vRes,inf:vInf,avi:vAvi,asi:vAsis}[S.tab]();
  if(a)window.scrollTo(0,0)}
@@ -190,14 +204,14 @@ $('vista').onclick=function(e){var b=e.target.closest('button');if(!b)return;var
  if(g('id')){S.per=g('id');S.his=null;S.anio=I.anioServicio;pintar(1)}else if(g('f')){S.f=g('f');pintar()}
  else if(g('n')){S.form.n=$('n').value=g('n');S.form.ok=true;$('sug').hidden=true;limpiar()}
  else if(g('copiar')){var r=S.inf.grupos.filter(function(x){return x.g==g('copiar')})[0],t='Grupo '+r.g+', faltan por informar '+S.inf.etiqueta.toLowerCase()+':\n'+r.filas.filter(function(f){return!f.i&&!f.x}).map(function(f){return'• '+f.n}).join('\n');copiar(t,b)}
- else if(b.id=='volver'){S.per=S.his=null;pintar(1)}else if(b.id=='reint'){S.err='';pintar(1);if(!S.listo)entrar()}else if(b.id=='aAsis'){S.tab='asi';pintar(1)}else if(g('an')){AN=g('an');amem(AN);A.dat=null;S.tab='asi';pintar(1)}else if(b.id=='cambiaAn'){AN='';amem('');A.dat=null;pintar(1)}else if(g('ti')){A.f.tipo=g('ti');pintar()}else if(g('bf')){if(b.textContent!='¿Seguro?'){b.textContent='¿Seguro?';return}llamar('apiBorrarAsistencia',[quien(),g('bf'),g('bt')],function(r){A.dat=r;pintar()})}else if(b.id=='entrar'){S.clave=true;S.cErr='';pintar(1);$('cla').focus()}else if(b.id=='nocla'){S.clave=false;S.tab='env';pintar(1)}else if(b.id=='otro'){S.otro=true;S.form=nuevo();S.env=null;pintar(1);$('n').focus()}};
+ else if(b.id=='volver'){S.per=S.his=null;pintar(1)}else if(b.id=='reint'){S.err='';pintar(1);if(!S.listo)entrar()}else if(b.id=='pdf88'){pdf88(b)}else if(g('ti')){A.f.tipo=g('ti');pintar()}else if(b.id=='entrar'){S.clave=true;S.cErr='';pintar(1);$('cla').focus()}else if(b.id=='nocla'){S.clave=false;S.tab='env';pintar(1)}else if(b.id=='otro'){S.otro=true;S.form=nuevo();S.env=null;pintar(1);$('n').focus()}};
 function copiar(t,b){var ok=function(){b.textContent='Lista copiada';setTimeout(function(){b.textContent='Copiar quiénes faltan'},2500)},viejo=function(){var x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy');ok()}catch(e){b.textContent='No se pudo copiar'}x.remove()};
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,viejo);else viejo()}
-$('vista').onchange=function(e){var t=e.target;if(t.id=='mes'){var p=t.value.split('-');S.mes={anio:+p[0],mes:+p[1]};S.inf=null;pintar()}if(t.id=='afe'){A.f.fecha=t.value;A.f.tipo=tipoDe(t.value);pintar()}if(t.id=='ames'){var q=t.value.split('-');A.mes={anio:+q[0],mes:+q[1]};A.dat=null;pintar()}if(t.id=='anio'){S.anio=+t.value;S.his=null;pintar()}if(t.id=='part'){S.form.part=t.checked;limpiar()}if(t.id=='i'){S.form.i=+t.value;limpiar()}};
-$('vista').oninput=function(e){var t=e.target;if(t.id=='n'){S.form.n=t.value;S.form.ok=false;limpiar();sugerir()}if(t.id=='ap'||t.id=='az'){A.f[t.id.slice(1)]=t.value;var x=document.querySelector('.tot');if(x)x.textContent='Total: '+((+A.f.p||0)+(+A.f.z||0))}if(/^(c|h|com)$/.test(t.id)){S.form[t.id]=t.value;limpiar()}};
+$('vista').onchange=function(e){var t=e.target;if(t.id=='mes'){var p=t.value.split('-');S.mes={anio:+p[0],mes:+p[1]};S.inf=null;pintar()}if(t.id=='afe'){A.f.fecha=t.value;A.f.tipo=tipoDe(t.value);pintar()}if(t.id=='a88'){A.anio=+t.value;pintar()}if(t.id=='ames'){var q=t.value.split('-');A.mes={anio:+q[0],mes:+q[1]};A.dat=null;pintar()}if(t.id=='anio'){S.anio=+t.value;S.his=null;pintar()}if(t.id=='part'){S.form.part=t.checked;limpiar()}if(t.id=='i'){S.form.i=+t.value;limpiar()}};
+$('vista').oninput=function(e){var t=e.target;if(t.id=='n'){S.form.n=t.value;S.form.ok=false;limpiar();sugerir()}if(t.id=='at')A.f.t=t.value;if(t.id=='apor')A.f.por=t.value;if(/^(c|h|com)$/.test(t.id)){S.form[t.id]=t.value;limpiar()}};
 $('vista').onsubmit=function(e){e.preventDefault();if(e.target.id=='fas')return guardarA();if(e.target.id!='fcla')return enviar();
  var c=$('cla').value.trim().replace(/^.*[?#&]k=/,'').replace(/&.*$/,'');if(!c)return;$('bcla').disabled=true;$('bcla').textContent='Entrando…';entrar(c)};
-$('salir').onclick=function(){guardar('');location.replace(location.pathname)};
+$('salir').onclick=function(){guardar('');location.replace(location.pathname+(ACO?'#asistencia':''))};
 // ---------- Entrada ----------
 function guardar(v){try{if(v===undefined)return localStorage.getItem('informe-clave')||'';if(v)localStorage.setItem('informe-clave',v);else localStorage.removeItem('informe-clave')}catch(e){}return''}
 function entrar(c){var cl=c||K;llamar('inicio',[cl],function(r){
@@ -207,7 +221,7 @@ function entrar(c){var cl=c||K;llamar('inicio',[cl],function(r){
   $('pr').hidden=!I.prueba;if(cambia){S.mes=r.mes;S.form.i=0;if(!S.env)pintar()}
  },function(t){if(c){S.cErr=t;pintar()}else if(K){S.err=t;pintar()}})}
 K=decodeURIComponent((location.hash.match(/[#&]k=([^&]+)/)||[])[1]||'')||guardar();
-if(/[#&]k=/.test(location.hash))history.replaceState(null,'',location.pathname);
+if(/[#&]k=/.test(location.hash))history.replaceState(null,'',location.pathname+(ACO?'#asistencia':''));
 pintar();entrar();
 })();
 </script>
